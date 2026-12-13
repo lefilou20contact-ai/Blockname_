@@ -7,8 +7,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.GlassBlock;
-import net.minecraft.world.level.block.TintedGlassBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.MushroomBlock;
@@ -88,8 +86,10 @@ public class BlockScanner {
 
     private static boolean detectSilkTouch(BlockState state) {
         Block b = state.getBlock();
-        return b instanceof GlassBlock
-            || b instanceof TintedGlassBlock
+        String path = getBlockPath(b);
+        return path.equals("glass")
+            || path.endsWith("_glass")
+            || path.endsWith("_glass_pane")
             || b instanceof IronBarsBlock
             || b instanceof IceBlock
             || b instanceof MushroomBlock
@@ -100,15 +100,10 @@ public class BlockScanner {
     // ── Fortune ──────────────────────────────────────────────────────────────
 
     private static boolean detectFortune(BlockState state) {
-        return state.is(BlockTags.MINEABLE_WITH_PICKAXE)
-            && (state.is(BlockTags.COAL_ORES)
-                || state.is(BlockTags.DIAMOND_ORES)
-                || state.is(BlockTags.EMERALD_ORES)
-                || state.is(BlockTags.GOLD_ORES)
-                || state.is(BlockTags.IRON_ORES)
-                || state.is(BlockTags.LAPIS_ORES)
-                || state.is(BlockTags.REDSTONE_ORES)
-                || state.is(Blocks.GRAVEL));
+        if (!state.is(BlockTags.MINEABLE_WITH_PICKAXE)) return false;
+
+        String path = getBlockPath(state.getBlock());
+        return path.endsWith("_ore") || state.is(Blocks.GRAVEL);
     }
 
     // ── Tags (mode debug) ────────────────────────────────────────────────────
@@ -133,6 +128,10 @@ public class BlockScanner {
 
     private static String getBlockId(BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+    }
+
+    private static String getBlockPath(Block block) {
+        return BuiltInRegistries.BLOCK.getKey(block).getPath();
     }
 
     private static String getCacheKey(BlockState state, BlockPos pos) {
