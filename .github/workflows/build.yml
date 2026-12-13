@@ -2,9 +2,10 @@ name: Build BlockName Mod
 
 on:
   push:
-    branches: [ main, dev ]
+    branches: [ main, dev, "26.4" ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, "26.4" ]
+  workflow_dispatch:
 
 jobs:
   build:
