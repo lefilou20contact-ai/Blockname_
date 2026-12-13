@@ -3,7 +3,7 @@
 > Affiche le nom, l'outil requis, la dureté, Silk Touch, Fortune et plus pour chaque bloc pointé.
 
 [![Fabric](https://img.shields.io/badge/Mod%20Loader-Fabric-blue)](https://fabricmc.net/)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20→%201.21.1-green)](https://minecraft.net)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.4-green)](https://minecraft.net)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 [![Youtube](https://img.shields.io/badge/LeFilou2.0-Youtube-red)](https://www.youtube.com/@lefilou2.0?sub_confirmation=1)
 [![site](https://img.shields.io/badge/mods%20(by%20me)-web-pink)](https://lefilou20contact-ai.github.io/Blockname_/)
@@ -21,7 +21,7 @@
 - ⚙️ **Config JSON** — `config/blockname.json`
 - 🎛️ **ModMenu** — écran de configuration in-game
 - ⚡ **Cache LRU** — zéro surcharge CPU
-- 🌐 **Multi-version** — 1.20.1 → 1.21.1
+- 🎮 **Version cible** — Minecraft 26.4 avec Fabric
 
 ---
 
@@ -30,7 +30,7 @@
 ### Via Modrinth / CurseForge
 1. Télécharger le `.jar` depuis la page du mod
 2. Le placer dans `mods/`
-3. Lancer Minecraft avec **Fabric Loader ≥ 0.14** et **Fabric API**
+3. Lancer Minecraft 26.4 avec **Fabric Loader ≥ 0.20.1**, **Fabric API** et **Java 25**
 
 ### Via GitHub Codespaces (build depuis les sources)
 ```bash
@@ -38,8 +38,7 @@
 # 2. Dans le terminal :
 ./gradlew build
 
-# Le .jar compilé sera dans :
-# build/libs/blockname-1.0.0.jar
+# Le .jar compilé sera dans build/libs/
 ```
 
 ---
@@ -76,9 +75,7 @@ Fichier : `config/blockname.json` (créé automatiquement)
 
 ---
 
-## 🔧 Changer de version Minecraft
-
-Éditer `gradle.properties` et décommenter la section de version souhaitée, puis :
+## 🔧 Compiler
 
 ```bash
 ./gradlew build
@@ -90,9 +87,10 @@ Fichier : `config/blockname.json` (créé automatiquement)
 
 | Dépendance | Obligatoire |
 |-----------|-------------|
-| Fabric Loader ≥ 0.14 | ✅ |
+| Java 25 | ✅ |
+| Fabric Loader ≥ 0.20.1 | ✅ |
 | Fabric API | ✅ |
-| ModMenu | ⭐ Recommandé |
+| Mod Menu 22.0.0-rc.1 | ⭐ Facultatif |
 
 ---
 

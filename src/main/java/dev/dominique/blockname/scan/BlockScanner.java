@@ -1,13 +1,21 @@
 package dev.dominique.blockname.scan;
 
 import dev.dominique.blockname.config.BlockNameConfig;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GlassBlock;
+import net.minecraft.world.level.block.TintedGlassBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.IceBlock;
+import net.minecraft.world.level.block.MushroomBlock;
+import net.minecraft.world.level.block.GrassBlock;
+import net.minecraft.world.level.block.MyceliumBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -22,7 +30,7 @@ public class BlockScanner {
         }
     };
 
-    public static BlockInfo scan(ClientWorld world, BlockPos pos, PlayerEntity player) {
+    public static BlockInfo scan(ClientLevel world, BlockPos pos, Player player) {
         BlockState state = world.getBlockState(pos);
         String cacheKey  = getCacheKey(state, pos);
 
@@ -40,23 +48,23 @@ public class BlockScanner {
 
     // ── Calcul principal ─────────────────────────────────────────────────────
 
-    private static BlockInfo compute(ClientWorld world, BlockPos pos,
-                                     BlockState state, PlayerEntity player) {
+    private static BlockInfo compute(ClientLevel world, BlockPos pos,
+                                     BlockState state, Player player) {
         Block block = state.getBlock();
         if (block == null) return null;
 
         BlockInfo info = new BlockInfo();
         info.blockId           = getBlockId(state);
         info.blockName         = block.getName().getString();
-        info.hardness          = state.getHardness(world, pos);
-        info.blastResistance   = block.getBlastResistance();
+        info.hardness          = state.getDestroySpeed(world, pos);
+        info.blastResistance   = block.getExplosionResistance();
         info.requiredTool      = resolveRequiredTool(state);
         info.requiresSilkTouch = detectSilkTouch(state);
         info.fortuneApplies    = detectFortune(state);
         info.blockProperties   = state.toString();
 
         if (BlockNameConfig.data.debug.enabled) {
-            info.lootTable = block.getLootTableKey().toString();
+            info.lootTable = block.getLootTable().map(Object::toString).orElse("");
             info.tags      = collectTags(state);
         }
 
@@ -66,13 +74,13 @@ public class BlockScanner {
     // ── Outil requis ─────────────────────────────────────────────────────────
 
     private static String resolveRequiredTool(BlockState state) {
-        if (state.isIn(BlockTags.NEEDS_DIAMOND_TOOL)) return "⛏ Pioche en diamant";
-        if (state.isIn(BlockTags.NEEDS_IRON_TOOL))    return "⛏ Pioche en fer";
-        if (state.isIn(BlockTags.NEEDS_STONE_TOOL))   return "⛏ Pioche en pierre";
-        if (state.isIn(BlockTags.AXE_MINEABLE))       return "🪓 Hache";
-        if (state.isIn(BlockTags.SHOVEL_MINEABLE))    return "Pelle";
-        if (state.isIn(BlockTags.HOE_MINEABLE))       return "Houe";
-        if (state.isIn(BlockTags.PICKAXE_MINEABLE))   return "⛏ Pioche";
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return "Pioche en diamant";
+        if (state.is(BlockTags.NEEDS_IRON_TOOL))    return "Pioche en fer";
+        if (state.is(BlockTags.NEEDS_STONE_TOOL))   return "Pioche en pierre";
+        if (state.is(BlockTags.MINEABLE_WITH_AXE))  return "Hache";
+        if (state.is(BlockTags.MINEABLE_WITH_SHOVEL)) return "Pelle";
+        if (state.is(BlockTags.MINEABLE_WITH_HOE))  return "Houe";
+        if (state.is(BlockTags.MINEABLE_WITH_PICKAXE)) return "Pioche";
         return "✋ Main";
     }
 
@@ -80,44 +88,51 @@ public class BlockScanner {
 
     private static boolean detectSilkTouch(BlockState state) {
         Block b = state.getBlock();
-        return b instanceof net.minecraft.block.GlassBlock
-            || b instanceof net.minecraft.block.TintedGlassBlock
-            || b instanceof net.minecraft.block.GlassPaneBlock
-            || b instanceof net.minecraft.block.IceBlock
-            || b instanceof net.minecraft.block.MushroomBlock
-            || b instanceof net.minecraft.block.GrassBlock
-            || b instanceof net.minecraft.block.MyceliumBlock;
+        return b instanceof GlassBlock
+            || b instanceof TintedGlassBlock
+            || b instanceof IronBarsBlock
+            || b instanceof IceBlock
+            || b instanceof MushroomBlock
+            || b instanceof GrassBlock
+            || b instanceof MyceliumBlock;
     }
 
     // ── Fortune ──────────────────────────────────────────────────────────────
 
     private static boolean detectFortune(BlockState state) {
-        return state.isIn(BlockTags.PICKAXE_MINEABLE)
-            && !(state.getBlock() instanceof net.minecraft.block.AbstractBlock);
+        return state.is(BlockTags.MINEABLE_WITH_PICKAXE)
+            && (state.is(BlockTags.COAL_ORES)
+                || state.is(BlockTags.DIAMOND_ORES)
+                || state.is(BlockTags.EMERALD_ORES)
+                || state.is(BlockTags.GOLD_ORES)
+                || state.is(BlockTags.IRON_ORES)
+                || state.is(BlockTags.LAPIS_ORES)
+                || state.is(BlockTags.REDSTONE_ORES)
+                || state.is(Blocks.GRAVEL));
     }
 
     // ── Tags (mode debug) ────────────────────────────────────────────────────
 
     private static String collectTags(BlockState state) {
         StringBuilder sb = new StringBuilder();
-        if (state.isIn(BlockTags.PICKAXE_MINEABLE))       sb.append("mineable/pickaxe ");
-        if (state.isIn(BlockTags.AXE_MINEABLE))           sb.append("mineable/axe ");
-        if (state.isIn(BlockTags.SHOVEL_MINEABLE))        sb.append("mineable/shovel ");
-        if (state.isIn(BlockTags.HOE_MINEABLE))           sb.append("mineable/hoe ");
-        if (state.isIn(BlockTags.NEEDS_DIAMOND_TOOL))     sb.append("needs_diamond_tool ");
-        if (state.isIn(BlockTags.NEEDS_IRON_TOOL))        sb.append("needs_iron_tool ");
-        if (state.isIn(BlockTags.NEEDS_STONE_TOOL))       sb.append("needs_stone_tool ");
-        if (state.isIn(BlockTags.LOGS))                   sb.append("logs ");
-        if (state.isIn(BlockTags.LEAVES))                 sb.append("leaves ");
-        if (state.isIn(BlockTags.PLANKS))                 sb.append("planks ");
-        if (state.isIn(BlockTags.STONE_ORE_REPLACEABLES)) sb.append("stone_ore_replaceables ");
+        if (state.is(BlockTags.MINEABLE_WITH_PICKAXE)) sb.append("mineable/pickaxe ");
+        if (state.is(BlockTags.MINEABLE_WITH_AXE)) sb.append("mineable/axe ");
+        if (state.is(BlockTags.MINEABLE_WITH_SHOVEL)) sb.append("mineable/shovel ");
+        if (state.is(BlockTags.MINEABLE_WITH_HOE)) sb.append("mineable/hoe ");
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL))     sb.append("needs_diamond_tool ");
+        if (state.is(BlockTags.NEEDS_IRON_TOOL))        sb.append("needs_iron_tool ");
+        if (state.is(BlockTags.NEEDS_STONE_TOOL))       sb.append("needs_stone_tool ");
+        if (state.is(BlockTags.LOGS))                   sb.append("logs ");
+        if (state.is(BlockTags.LEAVES))                 sb.append("leaves ");
+        if (state.is(BlockTags.PLANKS))                 sb.append("planks ");
+        if (state.is(BlockTags.STONE_ORE_REPLACEABLES)) sb.append("stone_ore_replaceables ");
         return sb.toString().trim();
     }
 
     // ── Utilitaires ──────────────────────────────────────────────────────────
 
     private static String getBlockId(BlockState state) {
-        return Registries.BLOCK.getId(state.getBlock()).toString();
+        return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
     }
 
     private static String getCacheKey(BlockState state, BlockPos pos) {

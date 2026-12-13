@@ -9,31 +9,27 @@
   ],
   "contact": {
     "homepage": "https://modrinth.com/mod/blockname",
-    "sources": "https://github.com/dominique/blockname",
-    "issues": "https://github.com/dominique/blockname/issues"
+    "sources": "https://github.com/lefilou20contact-ai/Blockname_",
+    "issues": "https://github.com/lefilou20contact-ai/Blockname_/issues"
   },
   "license": "MIT",
-  "icon": "assets/blockname/textures/icon/icon.png",
+  "icon": "icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
       "dev.dominique.blockname.BlockNameClient"
+    ],
+    "modmenu": [
+      "dev.dominique.blockname.config.ModMenuIntegration"
     ]
   },
-  "mixins": [
-    "blockname.mixins.json"
-  ],
   "depends": {
-    "fabricloader": ">=0.14.0",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
-    "minecraft": ">=1.20.1"
+    "minecraft": ">=26.4 <26.5",
+    "java": ">=25"
   },
   "suggests": {
-    "modmenu": "*"
-  },
-  "custom": {
-    "modmenu": {
-      "config_factory": "dev.dominique.blockname.config.ModMenuIntegration"
-    }
+    "modmenu": ">=22.0.0-rc.1"
   }
 }

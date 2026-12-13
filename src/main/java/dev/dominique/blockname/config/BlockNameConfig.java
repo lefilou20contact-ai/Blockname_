@@ -2,6 +2,7 @@ package dev.dominique.blockname.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.FieldNamingPolicy;
 import dev.dominique.blockname.BlockNameClient;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -14,6 +15,7 @@ public class BlockNameConfig {
 
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
+            .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
             .serializeNulls()
             .create();
 

@@ -1,7 +1,7 @@
 {
   "modmenu.nameTranslations.blockname": "BlockName",
 
-  "category.blockname": "BlockName",
+  "key.category.blockname.main": "BlockName",
   "key.blockname.toggle_scan": "Toggle Scan Mode",
   "key.blockname.toggle_debug": "Toggle Debug Mode",
 

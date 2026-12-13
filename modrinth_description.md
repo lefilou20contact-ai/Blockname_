@@ -47,9 +47,7 @@ Plus besoin de chercher sur le wiki : tout est affiché directement dans votre H
 
 ### 🌍 Multi-Version
 Compatible avec :
-- Minecraft **1.20.1**
-- Minecraft **1.20.2 → 1.20.6**
-- Minecraft **1.21 → 1.21.1**
+- Minecraft **26.4**
 
 ### 🌐 Langues incluses
 - 🇫🇷 Français (`fr_fr`)

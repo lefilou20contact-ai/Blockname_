@@ -2,10 +2,9 @@ package dev.dominique.blockname.ui;
 
 import dev.dominique.blockname.config.BlockNameConfig;
 import dev.dominique.blockname.scan.BlockInfo;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 
 public class BlockNameHud {
 
@@ -21,10 +20,6 @@ public class BlockNameHud {
 
     // ── Enregistrement ───────────────────────────────────────────────────────
 
-    public static void register() {
-        HudRenderCallback.EVENT.register(BlockNameHud::onHudRender);
-    }
-
     public static void show(BlockInfo info) {
         currentInfo = info;
         visible = true;
@@ -36,11 +31,7 @@ public class BlockNameHud {
 
     // ── Rendu principal ──────────────────────────────────────────────────────
 
-    private static void onHudRender(DrawContext ctx, RenderTickCounter tick) {
-        if (!BlockNameConfig.data.scan.enabled) return;
-        if (currentInfo == null) return;
-
-        // Animations
+    public static void tick() {
         float speed = BlockNameConfig.data.ui.animationSpeed;
         if (BlockNameConfig.data.ui.animations) {
             if (visible) alpha = Math.min(1f, alpha + FADE_IN * speed);
@@ -48,35 +39,39 @@ public class BlockNameHud {
         } else {
             alpha = visible ? 1f : 0f;
         }
+    }
+
+    public static void render(GuiGraphicsExtractor graphics, Minecraft mc) {
+        if (!BlockNameConfig.data.scan.enabled || currentInfo == null) return;
+        if (mc.gui.hud.isHidden()) return;
 
         if (alpha <= 0.01f) return;
 
-        MinecraftClient mc = MinecraftClient.getInstance();
         boolean dark    = "dark".equals(BlockNameConfig.data.ui.theme);
         boolean compact = "compact".equals(BlockNameConfig.data.ui.mode);
 
         int x = BlockNameConfig.data.ui.positionX;
         int y = BlockNameConfig.data.ui.positionY;
 
-        if (compact) renderCompact(ctx, mc, x, y, dark);
-        else         renderFull(ctx, mc, x, y, dark);
+        if (compact) renderCompact(graphics, mc, x, y, dark);
+        else         renderFull(graphics, mc, x, y, dark);
     }
 
     // ── Mode compact ─────────────────────────────────────────────────────────
 
-    private static void renderCompact(DrawContext ctx, MinecraftClient mc, int x, int y, boolean dark) {
+    private static void renderCompact(GuiGraphicsExtractor graphics, Minecraft mc, int x, int y, boolean dark) {
         int textColor = dark ? 0xFFFFFF : 0x111111;
-        String label  = "§b" + currentInfo.blockName + " §7| " + currentInfo.requiredTool;
-        int w = mc.textRenderer.getWidth(label) + PAD * 2;
+        String label  = currentInfo.blockName + " | " + currentInfo.requiredTool;
+        int w = mc.font.width(label) + PAD * 2;
         int h = LINE_H + PAD;
 
-        drawBackground(ctx, x, y, w, h, dark);
-        ctx.drawText(mc.textRenderer, label, x + PAD, y + PAD / 2 + 1, applyAlpha(textColor), true);
+        drawBackground(graphics, x, y, w, h, dark);
+        drawText(graphics, mc, label, x + PAD, y + PAD / 2 + 1, applyAlpha(textColor));
     }
 
     // ── Mode large ───────────────────────────────────────────────────────────
 
-    private static void renderFull(DrawContext ctx, MinecraftClient mc, int x, int y, boolean dark) {
+    private static void renderFull(GuiGraphicsExtractor graphics, Minecraft mc, int x, int y, boolean dark) {
         BlockNameConfig.ScanConfig  s = BlockNameConfig.data.scan;
         BlockNameConfig.DebugConfig d = BlockNameConfig.data.debug;
 
@@ -94,10 +89,10 @@ public class BlockNameHud {
 
         int h = PAD * 2 + lines * LINE_H + (lines - 1) * 2;
 
-        drawBackground(ctx, x, y, HUD_W, h, dark);
+        drawBackground(graphics, x, y, HUD_W, h, dark);
 
         // Barre accent gauche
-        ctx.fill(x, y, x + 3, y + h, applyAlpha(0x00CFFF));
+        graphics.fill(x, y, x + 3, y + h, applyAlpha(0x00CFFF));
 
         int textColor  = dark ? 0xFFFFFF : 0x111111;
         int mutedColor = dark ? 0xAAAAAA : 0x555555;
@@ -105,76 +100,81 @@ public class BlockNameHud {
         int tx = x + 10;
 
         // Nom du bloc
-        ctx.drawText(mc.textRenderer, "§b§l" + currentInfo.blockName, tx, ty, applyAlpha(0x00CFFF), true);
+        drawText(graphics, mc, currentInfo.blockName, tx, ty, applyAlpha(0x00CFFF));
         ty += LINE_H + 2;
 
         // Outil
-        ctx.drawText(mc.textRenderer, currentInfo.requiredTool, tx, ty, applyAlpha(textColor), true);
+        drawText(graphics, mc, currentInfo.requiredTool, tx, ty, applyAlpha(textColor));
         ty += LINE_H + 2;
 
         // Dureté & résistance
         if (s.showHardness) {
-            String line = "§7Dureté §f" + currentInfo.hardness
-                    + "  §7Résistance §f" + currentInfo.blastResistance;
-            ctx.drawText(mc.textRenderer, line, tx, ty, applyAlpha(textColor), true);
+            String line = "Dureté " + currentInfo.hardness
+                    + "  Résistance " + currentInfo.blastResistance;
+            drawText(graphics, mc, line, tx, ty, applyAlpha(textColor));
             ty += LINE_H + 2;
         }
 
         // Silk Touch
         if (s.showSilkTouch && currentInfo.requiresSilkTouch) {
-            ctx.drawText(mc.textRenderer, "§d✦ Silk Touch requis", tx, ty, applyAlpha(0xFF88FF), true);
+            drawText(graphics, mc, "Silk Touch requis", tx, ty, applyAlpha(0xFF88FF));
             ty += LINE_H + 2;
         }
 
         // Fortune
         if (s.showFortune && currentInfo.fortuneApplies) {
-            ctx.drawText(mc.textRenderer, "§e✦ Fortune applicable", tx, ty, applyAlpha(0xFFDD55), true);
+            drawText(graphics, mc, "Fortune applicable", tx, ty, applyAlpha(0xFFDD55));
             ty += LINE_H + 2;
         }
 
         // ── Section debug ────────────────────────────────────────────────────
         if (d.enabled) {
             if (d.showBlockId && !currentInfo.blockId.isEmpty()) {
-                ctx.drawText(mc.textRenderer, "§8ID: " + currentInfo.blockId,
-                        tx, ty, applyAlpha(mutedColor), true);
+                drawText(graphics, mc, "ID: " + currentInfo.blockId,
+                        tx, ty, applyAlpha(mutedColor));
                 ty += LINE_H + 2;
             }
             if (d.showLootTable && !currentInfo.lootTable.isEmpty()) {
-                ctx.drawText(mc.textRenderer, "§8Loot: " + currentInfo.lootTable,
-                        tx, ty, applyAlpha(mutedColor), true);
+                drawText(graphics, mc, "Loot: " + currentInfo.lootTable,
+                        tx, ty, applyAlpha(mutedColor));
                 ty += LINE_H + 2;
             }
             if (d.showBlockProperties && !currentInfo.blockProperties.isEmpty()) {
                 String props = currentInfo.blockProperties;
                 if (props.length() > 40) props = props.substring(0, 40) + "…";
-                ctx.drawText(mc.textRenderer, "§8Props: " + props,
-                        tx, ty, applyAlpha(mutedColor), true);
+                drawText(graphics, mc, "Props: " + props,
+                        tx, ty, applyAlpha(mutedColor));
                 ty += LINE_H + 2;
             }
             if (d.showFullTags && !currentInfo.tags.isEmpty()) {
-                ctx.drawText(mc.textRenderer, "§8Tags: " + currentInfo.tags,
-                        tx, ty, applyAlpha(mutedColor), true);
+                drawText(graphics, mc, "Tags: " + currentInfo.tags,
+                        tx, ty, applyAlpha(mutedColor));
             }
         }
     }
 
     // ── Utilitaires graphiques ────────────────────────────────────────────────
 
-    private static void drawBackground(DrawContext ctx, int x, int y, int w, int h, boolean dark) {
+    private static void drawBackground(GuiGraphicsExtractor graphics, int x, int y, int w, int h, boolean dark) {
         int baseColor   = dark ? 0x1A1A2E : 0xF5F5F5;
         int opacity     = (int)(alpha * BlockNameConfig.data.ui.glassOpacity * 200);
         int bgColor     = (opacity << 24) | baseColor;
         int borderColor = applyAlpha(dark ? 0x2A2A4A : 0xCCCCCC);
 
         // Ombre
-        ctx.fill(x + 2, y + 2, x + w + 2, y + h + 2, applyAlpha(0x000000) & 0x44FFFFFF);
+        graphics.fill(x + 2, y + 2, x + w + 2, y + h + 2, applyAlpha(0x000000) & 0x44FFFFFF);
         // Fond
-        ctx.fill(x, y, x + w, y + h, bgColor);
+        graphics.fill(x, y, x + w, y + h, bgColor);
         // Bordure fine
-        ctx.fill(x,     y,     x + w, y + 1, borderColor);
-        ctx.fill(x,     y + h - 1, x + w, y + h, borderColor);
-        ctx.fill(x,     y,     x + 1, y + h, borderColor);
-        ctx.fill(x + w - 1, y, x + w, y + h, borderColor);
+        graphics.fill(x,     y,     x + w, y + 1, borderColor);
+        graphics.fill(x,     y + h - 1, x + w, y + h, borderColor);
+        graphics.fill(x,     y,     x + 1, y + h, borderColor);
+        graphics.fill(x + w - 1, y, x + w, y + h, borderColor);
+    }
+
+    private static void drawText(GuiGraphicsExtractor graphics, Minecraft mc,
+                                 String text, int x, int y, int color) {
+        graphics.text(mc.font, Component.literal(text), x, y, color, true);
     }
 
     private static int applyAlpha(int rgb) {

@@ -5,11 +5,11 @@ import dev.dominique.blockname.config.BlockNameConfig;
 import dev.dominique.blockname.scan.BlockInfo;
 import dev.dominique.blockname.scan.BlockScanner;
 import dev.dominique.blockname.ui.BlockNameHud;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 public class ClientTickHandler {
 
@@ -18,9 +18,9 @@ public class ClientTickHandler {
     private static boolean debugActive = false;
     private static BlockInfo lastInfo  = null;
 
-    public static void onTick(MinecraftClient client) {
+    public static void onTick(Minecraft client) {
         if (!BlockNameConfig.data.scan.enabled) return;
-        if (client.world == null || client.player == null) return;
+        if (client.level == null || client.player == null) return;
 
         // Désactivation automatique en multijoueur
         if (BlockNameConfig.data.scan.multiplayerDisabled && !isSinglePlayer(client)) {
@@ -38,7 +38,7 @@ public class ClientTickHandler {
         int interval = Math.max(1, BlockNameConfig.data.performance.tickInterval);
         if (tickCounter % interval != 0) return;
 
-        HitResult hit = client.crosshairTarget;
+        HitResult hit = client.hitResult;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) {
             BlockNameHud.hide();
             lastInfo = null;
@@ -46,8 +46,8 @@ public class ClientTickHandler {
         }
 
         BlockHitResult blockHit = (BlockHitResult) hit;
-        ClientWorld world = client.world;
-        PlayerEntity player = client.player;
+        ClientLevel world = client.level;
+        Player player = client.player;
 
         BlockInfo info = BlockScanner.scan(world, blockHit.getBlockPos(), player);
         if (info != null && !info.equals(lastInfo)) {
@@ -67,13 +67,14 @@ public class ClientTickHandler {
     public static void toggleDebug() {
         debugActive = !debugActive;
         BlockNameConfig.data.debug.enabled = debugActive;
+        BlockScanner.clearCache();
         BlockNameClient.LOGGER.info("[BlockName] Debug : {}", debugActive ? "ON" : "OFF");
     }
 
     public static boolean isScanActive()  { return scanActive;  }
     public static boolean isDebugActive() { return debugActive; }
 
-    private static boolean isSinglePlayer(MinecraftClient client) {
-        return client.isIntegratedServerRunning();
+    private static boolean isSinglePlayer(Minecraft client) {
+        return client.hasSingleplayerServer();
     }
 }

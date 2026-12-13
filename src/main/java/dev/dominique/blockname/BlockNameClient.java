@@ -8,11 +8,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,8 +23,8 @@ public class BlockNameClient implements ClientModInitializer {
     public static final String MOD_ID  = "blockname";
     public static final Logger LOGGER  = LoggerFactory.getLogger(MOD_ID);
 
-    public static KeyBinding toggleScanKey;
-    public static KeyBinding toggleDebugKey;
+    public static KeyMapping toggleScanKey;
+    public static KeyMapping toggleDebugKey;
 
     @Override
     public void onInitializeClient() {
@@ -33,27 +34,34 @@ public class BlockNameClient implements ClientModInitializer {
         BlockNameConfig.load();
 
         // 2. Keybinds
-        toggleScanKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(MOD_ID, "main")
+        );
+        toggleScanKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.blockname.toggle_scan",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_F9,
-                "category.blockname"
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_F9,
+                category
         ));
 
-        toggleDebugKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        toggleDebugKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.blockname.toggle_debug",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_F10,
-                "category.blockname"
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_F10,
+                category
         ));
 
         // 3. HUD
-        BlockNameHud.register();
+        HudElementRegistry.addLast(
+                Identifier.fromNamespaceAndPath(MOD_ID, "hud"),
+                graphics -> BlockNameHud.render(graphics, Minecraft.getInstance())
+        );
 
         // 4. Tick
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             KeybindHandler.onTick(client);
             ClientTickHandler.onTick(client);
+            BlockNameHud.tick();
         });
 
         LOGGER.info("[BlockName] Prêt ✔  (version {})", BlockNameConfig.MOD_VERSION);

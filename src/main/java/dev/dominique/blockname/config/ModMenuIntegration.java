@@ -2,7 +2,7 @@ package dev.dominique.blockname.config;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Intégration ModMenu — affiche un écran de configuration dédié.

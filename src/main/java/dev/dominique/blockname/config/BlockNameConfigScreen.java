@@ -1,9 +1,9 @@
 package dev.dominique.blockname.config;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /**
  * Écran de configuration in-game pour BlockName.
@@ -22,7 +22,7 @@ public class BlockNameConfigScreen extends Screen {
     private static final int ROW_H      = 24;
 
     public BlockNameConfigScreen(Screen parent) {
-        super(Text.translatable("blockname.config.title"));
+        super(Component.translatable("blockname.config.title"));
         this.parent = parent;
     }
 
@@ -33,7 +33,7 @@ public class BlockNameConfigScreen extends Screen {
     }
 
     private void addWidgets() {
-        clearChildren();
+        clearWidgets();
 
         String[] tabKeys = {
             "blockname.config.scan",
@@ -49,20 +49,20 @@ public class BlockNameConfigScreen extends Screen {
         for (int i = 0; i < TAB_COUNT; i++) {
             final int tab = i;
             int tx = startX + i * (TAB_W + 4);
-            addDrawableChild(ButtonWidget.builder(
-                    Text.translatable(tabKeys[i]),
+            addRenderableWidget(Button.builder(
+                    Component.translatable(tabKeys[i]),
                     btn -> { currentTab = tab; init(); }
-            ).dimensions(tx, 25, TAB_W, TAB_H).build());
+            ).bounds(tx, 25, TAB_W, TAB_H).build());
         }
 
         // ── Bouton Fermer ────────────────────────────────────────────────────
-        addDrawableChild(ButtonWidget.builder(
-                Text.literal("✔ Sauvegarder & Fermer"),
+        addRenderableWidget(Button.builder(
+                Component.literal("Sauvegarder et fermer"),
                 btn -> {
                     BlockNameConfig.save();
-                    this.client.setScreen(parent);
+                    this.minecraft.gui.setScreen(parent);
                 }
-        ).dimensions(this.width / 2 - 80, this.height - 30, 160, 20).build());
+        ).bounds(this.width / 2 - 80, this.height - 30, 160, 20).build());
 
         // ── Widgets de l'onglet actif ────────────────────────────────────────
         int y = PANEL_Y + 10;
@@ -135,45 +135,34 @@ public class BlockNameConfigScreen extends Screen {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private int addToggle(int y, String labelKey, boolean value, java.util.function.Consumer<Boolean> onChange) {
-        String status = value ? "§a✔ ON" : "§c✘ OFF";
-        addDrawableChild(ButtonWidget.builder(
-                Text.translatable(labelKey).append(" : " + status),
+        String status = value ? "ON" : "OFF";
+        addRenderableWidget(Button.builder(
+                Component.translatable(labelKey).append(" : " + status),
                 btn -> { onChange.accept(!value); init(); }
-        ).dimensions(PANEL_X, y, 240, 18).build());
+        ).bounds(PANEL_X, y, 240, 18).build());
         return y + ROW_H;
     }
 
-    private int addButton(int y, String labelKey, String valueKey, ButtonWidget.PressAction action) {
-        addDrawableChild(ButtonWidget.builder(
-                Text.translatable(labelKey).append(" : ").append(Text.translatable(valueKey)),
+    private int addButton(int y, String labelKey, String valueKey, Button.OnPress action) {
+        addRenderableWidget(Button.builder(
+                Component.translatable(labelKey).append(" : ").append(Component.translatable(valueKey)),
                 action
-        ).dimensions(PANEL_X, y, 240, 18).build());
+        ).bounds(PANEL_X, y, 240, 18).build());
         return y + ROW_H;
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-
-        // Titre
-        context.drawCenteredTextWithShadow(
-                textRenderer,
-                Text.translatable("blockname.config.title"),
-                this.width / 2, 8, 0x00CFFF
-        );
-
-        // Bordure panneau
-        context.fill(PANEL_X - 2, PANEL_Y - 2,
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        graphics.fill(PANEL_X - 2, PANEL_Y - 2,
                 this.width - PANEL_X + 2, this.height - 40, 0x55000020);
-        context.fill(PANEL_X - 2, PANEL_Y - 2,
+        graphics.fill(PANEL_X - 2, PANEL_Y - 2,
                 this.width - PANEL_X + 2, PANEL_Y - 1, 0xFF00CFFF);
-
-        super.render(context, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         BlockNameConfig.save();
-        this.client.setScreen(parent);
+        this.minecraft.gui.setScreen(parent);
     }
 }
